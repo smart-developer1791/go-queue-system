@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: go-queue-system
+    env: go
+    plan: free
+    buildCommand: |
+      if [ ! -f go.mod ]; then
+        go mod init queue-system
+      fi
+      go mod tidy
+      go build -o queue-system .
+    startCommand: ./queue-system

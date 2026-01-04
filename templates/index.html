@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Queue Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @keyframes pulse-border {
+        0%,
+        100% {
+          border-color: #22c55e;
+        }
+        50% {
+          border-color: #86efac;
+        }
+      }
+      .serving {
+        animation: pulse-border 1.5s ease-in-out infinite;
+      }
+
+      @keyframes slide-in {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .slide-in {
+        animation: slide-in 0.3s ease-out;
+      }
+
+      @keyframes number-pop {
+        0% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+        100% {
+          transform: scale(1);
+        }
+      }
+      .number-pop {
+        animation: number-pop 0.5s ease-out;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-900 text-white min-h-screen">
+    <!-- Header -->
+    <header class="bg-gray-800 border-b border-gray-700 py-4">
+      <div class="container mx-auto px-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-600 rounded-lg flex items-center justify-center"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+              />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold">Queue System</h1>
+            <p class="text-xs text-gray-400">Real-time Service Management</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div id="connection-status" class="flex items-center gap-2 text-sm">
+            <span
+              class="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"
+            ></span>
+            <span class="text-gray-400">Connecting...</span>
+          </div>
+          <button
+            onclick="resetQueue()"
+            class="text-gray-400 hover:text-red-400 transition-colors text-sm"
+          >
+            Reset Queue
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-6">
+      <!-- Stats Bar -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div class="text-gray-400 text-sm mb-1">In Queue</div>
+          <div id="stat-waiting" class="text-3xl font-bold text-blue-400">
+            0
+          </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div class="text-gray-400 text-sm mb-1">Being Served</div>
+          <div id="stat-serving" class="text-3xl font-bold text-green-400">
+            0
+          </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div class="text-gray-400 text-sm mb-1">Total Served</div>
+          <div id="stat-served" class="text-3xl font-bold text-purple-400">
+            0
+          </div>
+        </div>
+        <div class="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div class="text-gray-400 text-sm mb-1">Avg Wait Time</div>
+          <div id="stat-avg" class="text-3xl font-bold text-orange-400">--</div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-6">
+        <!-- Customer Panel -->
+        <div class="lg:col-span-1">
+          <div
+            class="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden"
+          >
+            <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-4 py-3">
+              <h2 class="font-semibold flex items-center gap-2">
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
+                  />
+                </svg>
+                Get Your Ticket
+              </h2>
+            </div>
+            <div class="p-6 text-center">
+              <div id="my-ticket" class="hidden mb-6">
+                <div class="text-gray-400 mb-2">Your Ticket Number</div>
+                <div
+                  id="my-ticket-number"
+                  class="text-6xl font-bold text-blue-400 number-pop"
+                ></div>
+                <div id="my-position" class="text-gray-400 mt-2"></div>
+                <button
+                  onclick="cancelMyTicket()"
+                  class="mt-4 text-sm text-red-400 hover:text-red-300 transition-colors"
+                >
+                  Cancel Ticket
+                </button>
+              </div>
+              <button
+                id="get-ticket-btn"
+                onclick="getTicket()"
+                class="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white font-bold py-4 px-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+              >
+                <span class="text-lg">🎫 Take a Number</span>
+              </button>
+              <p class="text-gray-500 text-sm mt-4">
+                Press the button to join the queue
+              </p>
+            </div>
+          </div>
+
+          <!-- Current Serving Display -->
+          <div
+            class="mt-6 bg-gray-800 rounded-xl border border-gray-700 overflow-hidden"
+          >
+            <div
+              class="bg-gradient-to-r from-green-600 to-emerald-600 px-4 py-3"
+            >
+              <h2 class="font-semibold">Now Serving</h2>
+            </div>
+            <div id="now-serving" class="p-4 space-y-3">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Queue Display -->
+        <div class="lg:col-span-1">
+          <div
+            class="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden h-full"
+          >
+            <div
+              class="bg-gradient-to-r from-purple-600 to-purple-700 px-4 py-3 flex items-center justify-between"
+            >
+              <h2 class="font-semibold flex items-center gap-2">
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4 6h16M4 10h16M4 14h16M4 18h16"
+                  />
+                </svg>
+                Waiting Queue
+              </h2>
+              <span
+                id="queue-count"
+                class="bg-purple-500 px-2 py-0.5 rounded-full text-sm"
+                >0</span
+              >
+            </div>
+            <div id="queue-list" class="p-4 max-h-96 overflow-y-auto">
+              <div class="text-center text-gray-500 py-8">
+                <svg
+                  class="w-12 h-12 mx-auto mb-3 opacity-50"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"
+                  />
+                </svg>
+                Queue is empty
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Service Counters (Admin) -->
+        <div class="lg:col-span-1">
+          <div
+            class="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden"
+          >
+            <div class="bg-gradient-to-r from-orange-600 to-red-600 px-4 py-3">
+              <h2 class="font-semibold flex items-center gap-2">
+                <svg
+                  class="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                  />
+                </svg>
+                Service Counters
+              </h2>
+            </div>
+            <div id="counters" class="p-4 space-y-4">
+              <!-- Filled by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Notification Toast -->
+    <div
+      id="toast"
+      class="fixed bottom-4 right-4 bg-gray-800 border border-gray-700 rounded-xl p-4 shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50"
+    >
+      <div class="flex items-center gap-3">
+        <div
+          id="toast-icon"
+          class="w-8 h-8 rounded-full flex items-center justify-center"
+        >
+          <!-- Icon set by JS -->
+        </div>
+        <div>
+          <div id="toast-title" class="font-semibold"></div>
+          <div id="toast-message" class="text-sm text-gray-400"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio for notifications -->
+    <audio id="ding-sound" preload="auto">
+      <source
+        src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdH2JjIuGgXp1c3V6gIWJi4qGgXx4dnh9goaJiomFgHt3dXl+g4eKi4mFf3p2dHd8gYWJi4qGgXx3dHZ6f4SIi4qHg357d3Z5fYKGiYqIhYF8eHZ4fIGFiImIhYJ+end3en+DhomJh4WBfHh2eHyAhYiJiIWCfnp3d3p/g4aJiYeFgn56d3d6f4OGiYmHhYF9eXd3enyBhYiJiIaDf3t4d3l9gYWIiYiFgn57eHd6fYGFiImIhYJ+e3h3enyBhYiJiIWCfnt4d3p8gYWIiYiFgn57eHd6fIGFiImIhYJ+e3h3enyBhYiJiIWCfnt4d3p8gYWIiYiFgn57eHd6fIGFiImIhYJ+e3h3enyBhYiJiIWCfnt4d3p8gYWIiYiFgn57eA=="
+        type="audio/wav"
+      />
+    </audio>
+
+    <script>
+      let eventSource = null;
+      let myTicket = null;
+      let lastState = null;
+
+      // Initialize SSE connection
+      function connect() {
+        eventSource = new EventSource("/events");
+
+        eventSource.onopen = () => {
+          updateConnectionStatus(true);
+        };
+
+        eventSource.onmessage = (event) => {
+          const state = JSON.parse(event.data);
+          updateUI(state);
+        };
+
+        eventSource.onerror = () => {
+          updateConnectionStatus(false);
+          setTimeout(connect, 3000);
+        };
+      }
+
+      function updateConnectionStatus(connected) {
+        const el = document.getElementById("connection-status");
+        if (connected) {
+          el.innerHTML = `
+                    <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                    <span class="text-green-400">Live</span>
+                `;
+        } else {
+          el.innerHTML = `
+                    <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                    <span class="text-red-400">Reconnecting...</span>
+                `;
+        }
+      }
+
+      function updateUI(state) {
+        // Check for notifications
+        if (lastState && myTicket) {
+          // Check if my ticket is now being served
+          for (const counter of state.counters) {
+            if (
+              counter.current_ticket &&
+              counter.current_ticket.number === myTicket
+            ) {
+              showToast(
+                "success",
+                "Your Turn!",
+                `Please proceed to ${counter.name}`
+              );
+              playSound();
+            }
+          }
+        }
+        lastState = state;
+
+        // Update stats
+        document.getElementById("stat-waiting").textContent =
+          state.waiting.length;
+        const serving = state.counters.filter((c) => c.current_ticket).length;
+        document.getElementById("stat-serving").textContent = serving;
+        document.getElementById("stat-served").textContent = state.total_served;
+        document.getElementById("stat-avg").textContent =
+          state.avg_serve_time > 0 ? formatTime(state.avg_serve_time) : "--";
+
+        // Update queue count
+        document.getElementById("queue-count").textContent =
+          state.waiting.length;
+
+        // Update queue list
+        const queueList = document.getElementById("queue-list");
+        if (state.waiting.length === 0) {
+          queueList.innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <svg class="w-12 h-12 mx-auto mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+                        </svg>
+                        Queue is empty
+                    </div>
+                `;
+        } else {
+          queueList.innerHTML = state.waiting
+            .map((ticket, index) => {
+              const waitTime = getWaitTime(ticket.created_at);
+              const isMe = myTicket === ticket.number;
+              return `
+                        <div class="flex items-center justify-between p-3 rounded-lg ${
+                          isMe
+                            ? "bg-blue-900/30 border border-blue-500"
+                            : "bg-gray-700/50"
+                        } mb-2 slide-in">
+                            <div class="flex items-center gap-3">
+                                <div class="text-2xl font-bold ${
+                                  isMe ? "text-blue-400" : "text-gray-300"
+                                }">#${ticket.number}</div>
+                                <div class="text-gray-500 text-sm">
+                                    ${
+                                      isMe
+                                        ? '<span class="text-blue-400">You</span> • '
+                                        : ""
+                                    }
+                                    Position: ${index + 1}
+                                </div>
+                            </div>
+                            <div class="text-gray-400 text-sm">${waitTime}</div>
+                        </div>
+                    `;
+            })
+            .join("");
+        }
+
+        // Update my ticket position
+        if (myTicket) {
+          const position = state.waiting.findIndex(
+            (t) => t.number === myTicket
+          );
+          const posEl = document.getElementById("my-position");
+          if (position >= 0) {
+            const estimatedWait =
+              state.avg_serve_time > 0
+                ? Math.ceil((position * state.avg_serve_time) / 60)
+                : null;
+            posEl.textContent = `Position: ${position + 1}${
+              estimatedWait ? ` • ~${estimatedWait} min wait` : ""
+            }`;
+          } else {
+            // Check if being served
+            let isServing = false;
+            for (const counter of state.counters) {
+              if (
+                counter.current_ticket &&
+                counter.current_ticket.number === myTicket
+              ) {
+                posEl.innerHTML = `<span class="text-green-400">Being served at ${counter.name}</span>`;
+                isServing = true;
+                break;
+              }
+            }
+            if (!isServing) {
+              // Ticket was served/cancelled
+              myTicket = null;
+              document.getElementById("my-ticket").classList.add("hidden");
+              document
+                .getElementById("get-ticket-btn")
+                .classList.remove("hidden");
+            }
+          }
+        }
+
+        // Update now serving
+        const nowServing = document.getElementById("now-serving");
+        const servingCounters = state.counters.filter((c) => c.current_ticket);
+        if (servingCounters.length === 0) {
+          nowServing.innerHTML = `
+                    <div class="text-center text-gray-500 py-4">
+                        No one being served
+                    </div>
+                `;
+        } else {
+          nowServing.innerHTML = servingCounters
+            .map(
+              (counter) => `
+                    <div class="flex items-center justify-between p-3 bg-green-900/30 border border-green-600 rounded-lg serving">
+                        <div class="text-4xl font-bold text-green-400">#${counter.current_ticket.number}</div>
+                        <div class="text-right">
+                            <div class="text-green-400 font-semibold">${counter.name}</div>
+                            <div class="text-gray-400 text-sm">Now serving</div>
+                        </div>
+                    </div>
+                `
+            )
+            .join("");
+        }
+
+        // Update counters
+        const countersEl = document.getElementById("counters");
+        countersEl.innerHTML = state.counters
+          .map(
+            (counter) => `
+                <div class="p-4 rounded-lg border ${
+                  counter.is_open
+                    ? "bg-gray-700/50 border-gray-600"
+                    : "bg-gray-800/50 border-gray-700"
+                }">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full ${
+                              counter.is_open ? "bg-green-500" : "bg-red-500"
+                            }"></span>
+                            <span class="font-semibold">${counter.name}</span>
+                        </div>
+                        <button onclick="toggleCounter(${counter.id})" 
+                            class="text-xs px-2 py-1 rounded ${
+                              counter.is_open
+                                ? "bg-red-500/20 text-red-400 hover:bg-red-500/30"
+                                : "bg-green-500/20 text-green-400 hover:bg-green-500/30"
+                            }">
+                            ${counter.is_open ? "Close" : "Open"}
+                        </button>
+                    </div>
+                    ${
+                      counter.current_ticket
+                        ? `
+                        <div class="text-center py-2 mb-3 bg-gray-800 rounded">
+                            <div class="text-gray-400 text-sm">Serving</div>
+                            <div class="text-2xl font-bold text-green-400">#${counter.current_ticket.number}</div>
+                        </div>
+                    `
+                        : `
+                        <div class="text-center py-4 mb-3 bg-gray-800 rounded text-gray-500">
+                            Available
+                        </div>
+                    `
+                    }
+                    <button onclick="callNext(${counter.id})" 
+                        class="w-full py-2 rounded-lg font-semibold transition-colors ${
+                          counter.is_open
+                            ? "bg-orange-500 hover:bg-orange-600"
+                            : "bg-gray-600 cursor-not-allowed"
+                        }"
+                        ${counter.is_open ? "" : "disabled"}>
+                        Call Next
+                    </button>
+                </div>
+            `
+          )
+          .join("");
+      }
+
+      async function getTicket() {
+        try {
+          const res = await fetch("/api/ticket", { method: "POST" });
+          const ticket = await res.json();
+          myTicket = ticket.number;
+
+          document.getElementById("my-ticket").classList.remove("hidden");
+          document.getElementById("my-ticket-number").textContent =
+            ticket.number;
+          document.getElementById("get-ticket-btn").classList.add("hidden");
+
+          showToast(
+            "info",
+            "Ticket Received",
+            `Your number is #${ticket.number}`
+          );
+        } catch (err) {
+          showToast("error", "Error", "Failed to get ticket");
+        }
+      }
+
+      async function callNext(counterId) {
+        try {
+          await fetch("/api/call-next", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ counter_id: counterId }),
+          });
+        } catch (err) {
+          showToast("error", "Error", "Failed to call next");
+        }
+      }
+
+      async function toggleCounter(counterId) {
+        try {
+          await fetch("/api/toggle-counter", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ counter_id: counterId }),
+          });
+        } catch (err) {
+          showToast("error", "Error", "Failed to toggle counter");
+        }
+      }
+
+      async function cancelMyTicket() {
+        if (!myTicket) return;
+        try {
+          await fetch("/api/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ number: myTicket }),
+          });
+          myTicket = null;
+          document.getElementById("my-ticket").classList.add("hidden");
+          document.getElementById("get-ticket-btn").classList.remove("hidden");
+          showToast("info", "Cancelled", "Your ticket has been cancelled");
+        } catch (err) {
+          showToast("error", "Error", "Failed to cancel ticket");
+        }
+      }
+
+      async function resetQueue() {
+        if (!confirm("Reset the entire queue?")) return;
+        try {
+          await fetch("/api/reset", { method: "POST" });
+          myTicket = null;
+          document.getElementById("my-ticket").classList.add("hidden");
+          document.getElementById("get-ticket-btn").classList.remove("hidden");
+        } catch (err) {
+          showToast("error", "Error", "Failed to reset queue");
+        }
+      }
+
+      function getWaitTime(createdAt) {
+        const created = new Date(createdAt);
+        const now = new Date();
+        const diff = Math.floor((now - created) / 1000);
+
+        if (diff < 60) return `${diff}s`;
+        if (diff < 3600) return `${Math.floor(diff / 60)}m`;
+        return `${Math.floor(diff / 3600)}h`;
+      }
+
+      function formatTime(seconds) {
+        if (seconds < 60) return `${Math.round(seconds)}s`;
+        return `${Math.round(seconds / 60)}m`;
+      }
+
+      function showToast(type, title, message) {
+        const toast = document.getElementById("toast");
+        const iconEl = document.getElementById("toast-icon");
+        const titleEl = document.getElementById("toast-title");
+        const messageEl = document.getElementById("toast-message");
+
+        const icons = {
+          success: { bg: "bg-green-500", icon: "✓" },
+          error: { bg: "bg-red-500", icon: "✕" },
+          info: { bg: "bg-blue-500", icon: "ℹ" },
+        };
+
+        const config = icons[type] || icons.info;
+        iconEl.className = `w-8 h-8 rounded-full flex items-center justify-center ${config.bg}`;
+        iconEl.textContent = config.icon;
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+
+        toast.classList.remove("translate-y-20", "opacity-0");
+        setTimeout(() => {
+          toast.classList.add("translate-y-20", "opacity-0");
+        }, 4000);
+      }
+
+      function playSound() {
+        try {
+          document.getElementById("ding-sound").play();
+        } catch (e) {}
+      }
+
+      // Start
+      connect();
+    </script>
+  </body>
+</html>
